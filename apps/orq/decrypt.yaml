@@ -1,4 +1,4 @@
-# KSOPS decrypts orq.private.yaml (its hostname and the database's address are encrypted).
+# KSOPS decrypts orq.private.yaml (its tailnet hostname is encrypted).
 apiVersion: viaduct.ai/v1
 kind: ksops
 metadata:
