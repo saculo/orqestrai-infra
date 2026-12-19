@@ -29,7 +29,7 @@ jobs:
           echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner .
-      - name: manifests render (helm, kustomize; apps/orq/ needs the age key, Argo CD builds it)
+      - name: manifests render (helm, kustomize; an app with a private file needs the age key, Argo CD builds it)
         run: |
           shellcheck scripts/*.sh
           helm lint bootstrap
