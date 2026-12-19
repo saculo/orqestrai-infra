@@ -7,3 +7,7 @@ revision: main
 # to apps/<app>/kustomization.yaml. 1.0.0 and later wait for you: change the constraint here.
 # e.g. - { app: orq, image: ghcr.io/saculo/orqestrai, constraint: 0.x }
 imageUpdates: []
+
+# Repositories with a preview per open pull request (templates/previews.yaml): the chart at path.
+previews:
+  - { repo: meal-prep, path: deploy/preview }

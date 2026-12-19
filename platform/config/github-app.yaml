@@ -1,0 +1,24 @@
+# Argo CD's GitHub login: the orqestrai GitHub App, from OpenBao secret/argocd/github-app
+# (app_id, installation_id, private_key). A repo-creds Secret for https://github.com/saculo: Argo
+# CD uses it for those repositories, and the previews' pull-request generator (appSecretName).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: github-app
+  namespace: argocd
+spec:
+  refreshInterval: 1h
+  secretStoreRef: { kind: ClusterSecretStore, name: openbao }
+  target:
+    name: github-app
+    template:
+      metadata:
+        labels: { argocd.argoproj.io/secret-type: repo-creds }
+      data:
+        type: git
+        url: https://github.com/saculo
+        githubAppID: "{{ .app_id }}"
+        githubAppInstallationID: "{{ .installation_id }}"
+        githubAppPrivateKey: "{{ .private_key }}"
+  dataFrom:
+    - extract: { key: argocd/github-app }

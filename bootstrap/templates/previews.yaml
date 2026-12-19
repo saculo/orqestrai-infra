@@ -1,0 +1,46 @@
+# A preview per open pull request, for each repository in previews (values.yaml): the chart at
+# its path, from the PR's head commit, in the namespace <repo>-pr-<number>. The chart gets
+# pr, sha and host (its tailnet name), and makes its own Namespace, so closing the PR deletes
+# all of it. CI only builds and pushes the PR's images (tag pr-<number>-<sha>); nothing from
+# GitHub reaches the cluster: Argo CD asks GitHub, as the orqestrai App, every minute.
+{{- range .Values.previews }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: previews-{{ .repo }}
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - pullRequest:
+        github:
+          owner: saculo
+          repo: {{ .repo }}
+          appSecretName: github-app # platform/config/github-app.yaml
+        requeueAfterSeconds: 60
+  template:
+    metadata:
+      name: '{{ .repo }}-pr-{{`{{ .number }}`}}'
+      finalizers: [resources-finalizer.argocd.argoproj.io] # the PR closed: delete what it ran
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/saculo/{{ .repo }}
+        targetRevision: '{{`{{ .head_sha }}`}}'
+        path: {{ .path }}
+        helm:
+          valuesObject:
+            pr: '{{`{{ .number }}`}}'
+            sha: '{{`{{ .head_sha }}`}}'
+            host: '{{ .repo }}-pr-{{`{{ .number }}`}}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{ .repo }}-pr-{{`{{ .number }}`}}'
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        retry: { limit: 10, backoff: { duration: 30s, maxDuration: 5m } } # the images may not be pushed yet
+{{- end }}

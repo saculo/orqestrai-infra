@@ -7,8 +7,9 @@ this repository. orqestrai itself knows nothing of it; `orq serve` can as well r
 bootstrap/          root.yaml (applied by hand, once) and the chart it deploys: the platform's
                     Applications, the image updates, and an ApplicationSet for apps/
 platform/argocd/    Argo CD itself, with KSOPS and the Image Updater
-platform/config/    the OpenBao store for External Secrets, the Tailscale login, network rules
-                    (OpenBao, External Secrets and the Tailscale operator: upstream charts)
+platform/config/    the OpenBao store for External Secrets, the Tailscale and GitHub logins,
+                    network rules (OpenBao, External Secrets, the Tailscale operator and
+                    CloudNativePG: upstream charts)
 apps/<app>/         one folder per app, deployed as the Application <app> in the namespace <app>
                     (none today: orq-server runs on the sessions machine, a systemd service,
                     from the same checkout as the orq CLI)
@@ -25,6 +26,11 @@ apps/<app>/         one folder per app, deployed as the Application <app> in the
   [Image Updater](https://argocd-image-updater.readthedocs.io) watches its image and commits
   each new version within the constraint to `apps/<app>/kustomization.yaml` (`imageUpdates` in
   [`bootstrap/values.yaml`](bootstrap/values.yaml)).
+- **Previews**: each open pull request of a repository in `previews`
+  ([`bootstrap/values.yaml`](bootstrap/values.yaml)) runs the chart at its path, from the PR's
+  head commit, in the namespace `<repo>-pr-<number>`, on the tailnet as `<repo>-pr-<number>`
+  (`tag:preview`). CI only pushes the PR's images; Argo CD asks GitHub every minute, as the
+  orqestrai GitHub App (`secret/argocd/github-app` in OpenBao). Closing the PR deletes it.
 - **A new app** is a new folder in `apps/` (a kustomization); its image updates, if any, one
   line in `imageUpdates`.
 
