@@ -1,0 +1,32 @@
+# The preview's own namespace, so closing the PR deletes everything in it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Release.Namespace }}
+---
+# neil198 has 2 vCPUs for everything: each preview gets a small, fixed share.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: preview
+spec:
+  hard:
+    requests.cpu: 500m
+    requests.memory: 1Gi
+    limits.memory: 2Gi
+    pods: "15"
+    persistentvolumeclaims: "2"
+    requests.storage: 4Gi
+    services.loadbalancers: "1" # one name on the tailnet
+---
+# Defaults for a container that sets no resources, so the quota above admits it.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: preview
+spec:
+  limits:
+    - type: Container
+      defaultRequest: { cpu: 10m, memory: 32Mi }
+      default: { memory: 128Mi }
+      max: { memory: 512Mi }

@@ -1,8 +1,33 @@
-# A preview per open pull request, for each repository in previews (values.yaml): the chart at
-# its path, from the PR's head commit, in the namespace <repo>-pr-<number>. The chart gets
-# pr, sha and host (its tailnet name), and makes its own Namespace, so closing the PR deletes
-# all of it. CI only builds and pushes the PR's images (tag pr-<number>-<sha>); nothing from
-# GitHub reaches the cluster: Argo CD asks GitHub, as the orqestrai App, every minute.
+# A preview per open pull request, for each repository in previews (values.yaml):
+# this repository's chart previews/<repo>, with the PR's number and head commit, in the namespace
+# <repo>-pr-<number>. Everything that runs is here; the PR only brings its images (tag
+# pr-<number>-<sha>, pushed by its CI); a fork's PR has none, as its CI gets no push access, so
+# it never starts. Each preview has a quota (namespace.yaml). Closing the PR deletes it. Nothing
+# from GitHub reaches the cluster: Argo CD asks GitHub, as the orqestrai App, every minute.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: previews
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  description: Pull request previews; only their own namespaces, only the kinds a preview needs.
+  sourceRepos: [https://github.com/saculo/orqestrai-infra]
+  destinations:
+{{- range .Values.previews }}
+    - { server: https://kubernetes.default.svc, namespace: '{{ .repo }}-pr-*' }
+{{- end }}
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+  namespaceResourceWhitelist: # add a kind here when a preview needs one
+    - { group: "", kind: ConfigMap }
+    - { group: "", kind: Service }
+    - { group: "", kind: ResourceQuota }
+    - { group: "", kind: LimitRange }
+    - { group: apps, kind: Deployment }
+    - { group: networking.k8s.io, kind: NetworkPolicy }
+    - { group: postgresql.cnpg.io, kind: Cluster }
 {{- range .Values.previews }}
 ---
 apiVersion: argoproj.io/v1alpha1
@@ -25,13 +50,13 @@ spec:
   template:
     metadata:
       name: '{{ .repo }}-pr-{{`{{ .number }}`}}'
-      finalizers: [resources-finalizer.argocd.argoproj.io] # the PR closed: delete what it ran
+      finalizers: [resources-finalizer.argocd.argoproj.io] # the preview gone: delete what it ran
     spec:
-      project: default
+      project: previews
       source:
-        repoURL: https://github.com/saculo/{{ .repo }}
-        targetRevision: '{{`{{ .head_sha }}`}}'
-        path: {{ .path }}
+        repoURL: https://github.com/saculo/orqestrai-infra
+        targetRevision: {{ $.Values.revision }}
+        path: previews/{{ .repo }}
         helm:
           valuesObject:
             pr: '{{`{{ .number }}`}}'

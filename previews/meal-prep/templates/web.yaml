@@ -1,0 +1,57 @@
+# A placeholder until the apps exist: answers every path, /version too, with the commit it runs,
+# so verify can wait until the preview serves the PR's head. The apps replace it: a file each,
+# with its Deployment, Service and ConfigMap, and the image CI pushed (_helpers.tpl).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: web } }
+  template:
+    metadata:
+      labels: { app: web }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: web
+          image: hashicorp/http-echo:1.0
+          args: ["-listen=:5678", "-text={{ .Values.sha }}"]
+          ports: [{ name: http, containerPort: 5678 }]
+          resources:
+            requests: { cpu: 5m, memory: 16Mi }
+            limits: { memory: 32Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+# On the tailnet as <host>, tagged tag:preview: the sessions machine reaches it on port 80.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  annotations:
+    tailscale.com/hostname: {{ .Values.host }}
+    tailscale.com/tags: tag:preview
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
+  selector: { app: web }
+  ports: [{ name: http, port: 80, targetPort: http }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web
+spec:
+  podSelector: { matchLabels: { app: web } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: tailscale } }
+      ports: [{ port: 5678 }]

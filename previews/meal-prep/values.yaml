@@ -1,0 +1,4 @@
+# Set by the previews ApplicationSet (bootstrap/templates/previews.yaml) for each pull request.
+pr: "0"       # the PR's number
+sha: "local"  # its head commit: CI tags the PR's images pr-<pr>-<sha> (templates/_helpers.tpl)
+host: meal-prep-preview # the tailnet name: http://<host>.<tailnet>.ts.net
