@@ -1,6 +1,6 @@
 # meal-prep previews
 
-One release of this chart per meal-prep pull request labeled `preview`, in the namespace
+One release of this chart per open meal-prep pull request, in the namespace
 `meal-prep-pr-<n>`, on the tailnet as `meal-prep-pr-<n>`. The ApplicationSet
 (`bootstrap/templates/previews.yaml`) sets `pr`, `sha` (the PR's head commit) and `host`.
 

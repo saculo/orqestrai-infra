@@ -1,4 +1,4 @@
 apiVersion: v2
 name: meal-prep-preview
-description: A meal-prep pull request's preview, one release per PR labeled preview.
+description: A meal-prep pull request's preview, one release per open PR.
 version: 0.1.0

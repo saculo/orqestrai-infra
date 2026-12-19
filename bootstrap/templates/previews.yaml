@@ -1,8 +1,8 @@
-# A preview per pull request labeled "preview", for each repository in previews (values.yaml):
+# A preview per open pull request, for each repository in previews (values.yaml):
 # this repository's chart previews/<repo>, with the PR's number and head commit, in the namespace
 # <repo>-pr-<number>. Everything that runs is here; the PR only brings its images (tag
-# pr-<number>-<sha>, pushed by its CI). Only collaborators can label a PR, so forks and drafts
-# don't use neil198's 2 vCPUs. Closing the PR or removing the label deletes the preview. Nothing
+# pr-<number>-<sha>, pushed by its CI); a fork's PR has none, as its CI gets no push access, so
+# it never starts. Each preview has a quota (namespace.yaml). Closing the PR deletes it. Nothing
 # from GitHub reaches the cluster: Argo CD asks GitHub, as the orqestrai App, every minute.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
@@ -45,7 +45,6 @@ spec:
         github:
           owner: saculo
           repo: {{ .repo }}
-          labels: [preview]
           appSecretName: github-app # platform/config/github-app.yaml
         requeueAfterSeconds: 60
   template:

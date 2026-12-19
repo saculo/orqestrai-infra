@@ -26,13 +26,13 @@ apps/<app>/         one folder per app, deployed as the Application <app> in the
   [Image Updater](https://argocd-image-updater.readthedocs.io) watches its image and commits
   each new version within the constraint to `apps/<app>/kustomization.yaml` (`imageUpdates` in
   [`bootstrap/values.yaml`](bootstrap/values.yaml)).
-- **Previews**: each pull request labeled `preview`, of a repository in `previews`
+- **Previews**: each open pull request of a repository in `previews`
   ([`bootstrap/values.yaml`](bootstrap/values.yaml)), runs the chart `previews/<repo>` with the
   PR's number and head commit, in the namespace `<repo>-pr-<number>`, on the tailnet as
   `<repo>-pr-<number>` (`tag:preview`), in the Argo CD project `previews`. Everything that runs is
   here; the PR's CI only pushes its images (`pr-<number>-<sha>`), so a change to how an app is
   deployed is a PR here, merged first. Argo CD asks GitHub every minute, as the orqestrai GitHub
-  App (`secret/argocd/github-app` in OpenBao). Closing the PR or removing the label deletes it.
+  App (`secret/argocd/github-app` in OpenBao). Closing the PR deletes it.
 - **A new app** is a new folder in `apps/` (a kustomization); its image updates, if any, one
   line in `imageUpdates`.
 

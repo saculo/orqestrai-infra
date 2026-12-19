@@ -8,7 +8,7 @@ revision: main
 # e.g. - { app: orq, image: ghcr.io/saculo/orqestrai, constraint: 0.x }
 imageUpdates: []
 
-# Repositories with a preview per pull request labeled preview (templates/previews.yaml): the
-# chart previews/<repo>.
+# Repositories with a preview per open pull request (templates/previews.yaml): the chart
+# previews/<repo>.
 previews:
   - { repo: meal-prep }

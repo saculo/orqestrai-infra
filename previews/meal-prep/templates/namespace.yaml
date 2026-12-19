@@ -1,4 +1,4 @@
-# The preview's own namespace, so closing the PR (or removing the label) deletes everything in it.
+# The preview's own namespace, so closing the PR deletes everything in it.
 apiVersion: v1
 kind: Namespace
 metadata:
