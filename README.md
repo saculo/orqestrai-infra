@@ -10,7 +10,8 @@ platform/argocd/    Argo CD itself, with KSOPS and the Image Updater
 platform/config/    the OpenBao store for External Secrets, the Tailscale login, network rules
                     (OpenBao, External Secrets and the Tailscale operator: upstream charts)
 apps/<app>/         one folder per app, deployed as the Application <app> in the namespace <app>
-                    apps/orq: orq serve, its state volume, its Service on the tailnet
+                    (none today: orq-server runs on the sessions machine, a systemd service,
+                    from the same checkout as the orq CLI)
 ```
 
 - **Credentials** live in OpenBao, in the cluster. External Secrets copies each one into the
@@ -20,11 +21,10 @@ apps/<app>/         one folder per app, deployed as the Application <app> in the
   [`.sops.yaml`](.sops.yaml) are encrypted, the rest stays readable. Argo CD decrypts them
   with [KSOPS](https://github.com/viaduct-ai/kustomize-sops); the age private key is in the
   cluster's Secret `argocd/sops-age` and in my password manager, nowhere else.
-- **New orq releases** deploy themselves: the
-  [Image Updater](https://argocd-image-updater.readthedocs.io) watches
-  `ghcr.io/saculo/orqestrai` and commits each new `0.x` tag to `apps/orq/kustomization.yaml`
-  (`imageUpdates` in [`bootstrap/values.yaml`](bootstrap/values.yaml)). `1.0.0` waits until the
-  constraint there is changed by hand.
+- **New releases** of an app deploy themselves: the
+  [Image Updater](https://argocd-image-updater.readthedocs.io) watches its image and commits
+  each new version within the constraint to `apps/<app>/kustomization.yaml` (`imageUpdates` in
+  [`bootstrap/values.yaml`](bootstrap/values.yaml)).
 - **A new app** is a new folder in `apps/` (a kustomization); its image updates, if any, one
   line in `imageUpdates`.
 
@@ -32,7 +32,7 @@ apps/<app>/         one folder per app, deployed as the Application <app> in the
 
 ```bash
 git config core.hooksPath .githooks   # once: refuses a commit with a private value in plain text
-sops apps/orq/orq.private.yaml             # edit a private file (needs the age key)
+sops apps/<app>/<name>.private.yaml   # edit a private file (needs the age key)
 sops encrypt -i path/new.private.yaml # a new private file: no comments, SOPS leaves them readable
 ```
 
